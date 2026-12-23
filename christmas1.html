@@ -1,0 +1,572 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starlight Christmas</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #020817;
+}
+
+canvas {
+    display: block;
+}
+
+header {
+    position: absolute;
+    top: 5%;
+    width: 100%;
+    text-align: center;
+    color: #ffe6b5;
+    font-family: Georgia, serif;
+    pointer-events: none;
+    z-index: 2;
+}
+
+h1 {
+    font-size: clamp(25px, 4vw, 48px);
+    font-weight: normal;
+    letter-spacing: 5px;
+    margin: 0;
+    text-shadow:
+        0 0 12px rgba(255,226,174,.8),
+        0 0 25px #eab76b,
+        0 0 55px rgba(234,183,107,.5);
+}
+
+header p {
+    color: #a8c8e8;
+    letter-spacing: 5px;
+    font-size: 13px;
+    margin-top: 17px;
+    text-shadow: 0 0 15px rgba(120,180,240,.5);
+}
+
+footer {
+    position: absolute;
+    bottom: 4%;
+    width: 100%;
+    text-align: center;
+    color: #b8cbe0;
+    font: 12px Georgia, serif;
+    letter-spacing: 3px;
+    pointer-events: none;
+    z-index: 2;
+    text-shadow: 0 0 12px rgba(160,195,230,.4);
+}
+
+@media(max-width:600px) {
+    h1 {
+        letter-spacing: 3px;
+    }
+
+    header p {
+        letter-spacing: 3px;
+        font-size: 11px;
+    }
+
+    footer {
+        font-size: 10px;
+        letter-spacing: 2px;
+    }
+}
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+
+<body>
+
+<header>
+    <h1>MERRY CHRISTMAS</h1>
+    <p>CARPE DIEM</p>
+</header>
+
+<footer>
+    MAY YOUR DAYS BE FILLED WITH LIGHT
+</footer>
+
+<script type="module">
+
+import * as THREE from 'three';
+
+import { OrbitControls } from
+    'three/addons/controls/OrbitControls.js';
+
+import { EffectComposer } from
+    'three/addons/postprocessing/EffectComposer.js';
+
+import { RenderPass } from
+    'three/addons/postprocessing/RenderPass.js';
+
+import { UnrealBloomPass } from
+    'three/addons/postprocessing/UnrealBloomPass.js';
+
+// -----------------------------
+// Scene
+// -----------------------------
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color('#020817');
+
+const camera = new THREE.PerspectiveCamera(
+    48,
+    innerWidth / innerHeight,
+    0.1,
+    200
+);
+
+camera.position.set(0, 3, 15);
+
+// -----------------------------
+// Renderer
+// -----------------------------
+
+const renderer = new THREE.WebGLRenderer({
+    antialias: true
+});
+
+renderer.setSize(innerWidth, innerHeight);
+
+renderer.setPixelRatio(
+    Math.min(devicePixelRatio, 2)
+);
+
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+document.body.appendChild(renderer.domElement);
+
+// -----------------------------
+// Orbit Controls
+// -----------------------------
+
+const controls = new OrbitControls(
+    camera,
+    renderer.domElement
+);
+
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.enablePan = false;
+
+controls.minDistance = 8;
+controls.maxDistance = 25;
+
+controls.target.set(0, 0.6, 0);
+
+// -----------------------------
+// Bloom
+// -----------------------------
+
+const composer = new EffectComposer(renderer);
+
+composer.addPass(
+    new RenderPass(scene, camera)
+);
+
+const bloom = new UnrealBloomPass(
+    new THREE.Vector2(innerWidth, innerHeight),
+    1.5,
+    0.5,
+    0.2
+);
+
+composer.addPass(bloom);
+
+// -----------------------------
+// Soft particle texture
+// -----------------------------
+
+const canvas = document.createElement('canvas');
+
+canvas.width = canvas.height = 64;
+
+const ctx = canvas.getContext('2d');
+
+const gradient = ctx.createRadialGradient(
+    32, 32, 0,
+    32, 32, 32
+);
+
+gradient.addColorStop(
+    0,
+    'rgba(255,255,255,1)'
+);
+
+gradient.addColorStop(
+    0.2,
+    'rgba(255,255,255,0.9)'
+);
+
+gradient.addColorStop(
+    0.5,
+    'rgba(255,255,255,0.25)'
+);
+
+gradient.addColorStop(
+    1,
+    'rgba(255,255,255,0)'
+);
+
+ctx.fillStyle = gradient;
+ctx.fillRect(0, 0, 64, 64);
+
+const texture = new THREE.CanvasTexture(canvas);
+
+// -----------------------------
+// Particle system
+// -----------------------------
+
+function particles(positions, colors, size) {
+
+    const geometry = new THREE.BufferGeometry();
+
+    geometry.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute(
+            positions, 3
+        )
+    );
+
+    geometry.setAttribute(
+        'color',
+        new THREE.Float32BufferAttribute(
+            colors, 3
+        )
+    );
+
+    return new THREE.Points(
+        geometry,
+        new THREE.PointsMaterial({
+            size,
+            map: texture,
+            vertexColors: true,
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        })
+    );
+}
+
+// -----------------------------
+// Christmas tree
+// -----------------------------
+
+const tree = new THREE.Group();
+
+scene.add(tree);
+
+const palette = [
+    '#ffd17a',
+    '#fff0c7',
+    '#7bbdff',
+    '#b8e4ff',
+    '#d7aa56'
+];
+
+// Tree body: 16000 particles
+
+let pos = [];
+let col = [];
+
+for (let i = 0; i < 16000; i++) {
+
+    const h = Math.random();
+
+    const angle = Math.random() * Math.PI * 2;
+
+    const radius =
+        3.1 * (1 - h) *
+        (0.7 + Math.random() * 0.3);
+
+    pos.push(
+        Math.cos(angle) * radius,
+        h * 6.2 - 2.8,
+        Math.sin(angle) * radius
+    );
+
+    const c = new THREE.Color(
+        palette[
+            Math.floor(
+                Math.random() * palette.length
+            )
+        ]
+    );
+
+    c.multiplyScalar(
+        0.5 + Math.random()
+    );
+
+    col.push(c.r, c.g, c.b);
+}
+
+tree.add(
+    particles(pos, col, 0.065)
+);
+
+// -----------------------------
+// Golden spiral galaxy
+// -----------------------------
+
+pos = [];
+col = [];
+
+for (let i = 0; i < 3500; i++) {
+
+    const h = i / 3500;
+
+    const angle = h * Math.PI * 13;
+
+    const radius =
+        3.2 * (1 - h) + 0.12;
+
+    pos.push(
+        Math.cos(angle) * radius +
+            (Math.random() - 0.5) * 0.13,
+
+        h * 6.2 - 2.8 +
+            (Math.random() - 0.5) * 0.12,
+
+        Math.sin(angle) * radius +
+            (Math.random() - 0.5) * 0.13
+    );
+
+    col.push(
+        1.8,
+        1.15,
+        0.45
+    );
+}
+
+tree.add(
+    particles(pos, col, 0.09)
+);
+
+// -----------------------------
+// Five-point star
+// -----------------------------
+
+const shape = new THREE.Shape();
+
+for (let i = 0; i < 10; i++) {
+
+    const a = Math.PI / 2 + i * Math.PI / 5;
+
+    const r = i % 2 === 0
+        ? 0.48
+        : 0.21;
+
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+
+    if (i === 0) {
+        shape.moveTo(x, y);
+    } else {
+        shape.lineTo(x, y);
+    }
+}
+
+shape.closePath();
+
+const star = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(shape, {
+        depth: 0.12,
+        bevelEnabled: false
+    }),
+
+    new THREE.MeshBasicMaterial({
+        color: new THREE.Color(3, 2, 0.7)
+    })
+);
+
+star.position.y = 3.85;
+
+tree.add(star);
+
+// -----------------------------
+// Background stars
+// -----------------------------
+
+pos = [];
+col = [];
+
+for (let i = 0; i < 1800; i++) {
+
+    pos.push(
+        (Math.random() - 0.5) * 65,
+        (Math.random() - 0.5) * 45,
+        -8 - Math.random() * 30
+    );
+
+    col.push(
+        0.4,
+        0.6,
+        0.9
+    );
+}
+
+scene.add(
+    particles(pos, col, 0.12)
+);
+
+// -----------------------------
+// Snowfall
+// -----------------------------
+
+pos = [];
+col = [];
+
+for (let i = 0; i < 900; i++) {
+
+    pos.push(
+        (Math.random() - 0.5) * 24,
+        Math.random() * 18 - 8,
+        (Math.random() - 0.5) * 18
+    );
+
+    col.push(
+        0.7,
+        0.85,
+        1
+    );
+}
+
+const snow = particles(pos, col, 0.085);
+
+scene.add(snow);
+
+// -----------------------------
+// Starlight ring
+// -----------------------------
+
+pos = [];
+col = [];
+
+for (let i = 0; i < 2200; i++) {
+
+    const a = Math.random() * Math.PI * 2;
+
+    const r = 3.3 + Math.random() * 0.8;
+
+    pos.push(
+        Math.cos(a) * r,
+        -3 + Math.random() * 0.08,
+        Math.sin(a) * r
+    );
+
+    col.push(
+        0.7,
+        0.48,
+        0.19
+    );
+}
+
+const ring = particles(pos, col, 0.07);
+
+scene.add(ring);
+
+// -----------------------------
+// Animation
+// -----------------------------
+
+const clock = new THREE.Clock();
+
+function animate() {
+
+    requestAnimationFrame(animate);
+
+    const dt = Math.min(
+        clock.getDelta(),
+        0.05
+    );
+
+    const time = clock.elapsedTime;
+
+    tree.rotation.y += dt * 0.18;
+
+    ring.rotation.y -= dt * 0.08;
+
+    star.scale.setScalar(
+        1 + Math.sin(time * 2) * 0.07
+    );
+
+    // Snow movement
+
+    const p = snow.geometry.attributes.position;
+
+    for (let i = 0; i < p.count; i++) {
+
+        let y = p.getY(i) -
+            dt * (0.4 + i % 5 * 0.15);
+
+        if (y < -8) {
+            y = 10;
+        }
+
+        p.setY(i, y);
+
+        p.setX(
+            i,
+            p.getX(i) +
+            Math.sin(time + i) * dt * 0.12
+        );
+    }
+
+    p.needsUpdate = true;
+
+    controls.update();
+
+    composer.render();
+}
+
+animate();
+
+// -----------------------------
+// Responsive
+// -----------------------------
+
+window.addEventListener('resize', () => {
+
+    camera.aspect =
+        innerWidth / innerHeight;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+        innerWidth,
+        innerHeight
+    );
+
+    composer.setSize(
+        innerWidth,
+        innerHeight
+    );
+
+    bloom.setSize(
+        innerWidth,
+        innerHeight
+    );
+});
+
+</script>
+</body>
+</html>
